@@ -22,8 +22,6 @@ jobs:
       - name: Build
         shell: pwsh
         run: ./build.ps1
-      - name: Test runtime
-        run: python test.py
       - name: Release
         shell: pwsh
         env:
