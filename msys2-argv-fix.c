@@ -209,9 +209,15 @@ append_argument(struct arguments *arguments, char *value)
 }
 
 static bool
+has_drive_prefix(const char *value)
+{
+    return isalpha((unsigned char) value[0]) && value[1] == ':';
+}
+
+static bool
 is_dos_path(const char *value)
 {
-    return (isalpha((unsigned char) value[0]) && value[1] == ':') ||
+    return has_drive_prefix(value) ||
            (value[0] == '\\' && value[1] == '\\' && value[2]);
 }
 
@@ -429,7 +435,9 @@ path_value(const char *argument)
 static bool
 path_is_unambiguous(const char *path)
 {
-    return !strchr(path, ':') && !strpbrk(path, "*?[]{}()|^$+\\");
+    if (path[0] == '/' && has_drive_prefix(path + 1) && (path[3] == '/' || path[3] == '\\'))
+        return !strpbrk(path + 4, ":;");
+    return !strpbrk(path, ":*?[]{}()|^$+\\");
 }
 
 static bool
