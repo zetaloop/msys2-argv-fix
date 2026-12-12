@@ -1,21 +1,30 @@
 # msys2-argv-fix
 
-Fixes command-line argument handling between Windows and MSYS2.
+Fixes two common problems with command-line arguments in MSYS2, including Git Bash on Windows.
+
+## Long commands get cut short
+
+When a Windows program runs a long script through `bash -c`, part of the script can silently disappear. The command may even finish successfully.
+
+This comes from an [8192-character buffer in Cygwin's globbing code](https://cygwin.com/pipermail/cygwin/2014-May/215372.html), which MSYS2 uses even for quoted arguments.
+
+`msys2-argv-fix` lets literal arguments bypass this limit while preserving wildcard expansion.
+
+## Arguments get mistaken for paths
+
+Git Bash can turn `cmd /c` into `cmd C:/`, or rewrite an API endpoint like `/api/users` into a local Windows path.
+
+Setting `MSYS2_ARG_CONV_EXCL=*` disables path conversion altogether, but then Windows programs can no longer understand paths like `/c/Windows`.
+
+`msys2-argv-fix` takes a more selective approach. It converts arguments that look like local paths and actually exist. You can still use `MSYS2_ARG_CONV_EXCL` to exclude specific arguments.
+
+For files that haven't been created yet, use a Windows path such as `C:/work/output.txt`.
+
+## Installation
+
+```sh
+scoop bucket add zetaloop https://github.com/zetaloop/zetaloop
+scoop install zetaloop/msys2-argv-fix
+```
 
 The x64 DLL loads through `LD_PRELOAD` and patches the MSYS2 runtime in memory.
-
-### Windows to MSYS2
-
-MSYS2 passes command lines from native Windows processes through [Cygwin's globbing code](https://cygwin.com/pipermail/cygwin/2014-May/215372.html). That code uses fixed 8192-character buffers, so long arguments such as large `apply_patch` payloads can be cut short.
-
-The DLL recovers the original Win32 command line and rebuilds `argv` from it. Arguments without unquoted expansion syntax skip the globber; unquoted glob, brace, and tilde patterns still use MSYS2's normal expansion logic.
-
-### MSYS2 to Windows
-
-MSYS2 uses a broad heuristic to convert arguments for native child processes. That heuristic can mistake URLs, regular expressions, path lists, and option values for paths. `msys2-argv-fix` narrows the conversion to unambiguous paths that exist:
-
-- absolute POSIX paths beginning with `/`
-- relative paths beginning with `./` or `../`
-- path values in options such as `--file=/path`
-
-Single-letter switches such as `/c`, URLs, regular expressions, path lists, joined short options, and paths that do not exist remain unchanged. `MSYS2_ARG_CONV_EXCL` can still exclude arguments with semicolon-separated prefixes; `*` disables conversion entirely.
