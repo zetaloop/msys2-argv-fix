@@ -8,7 +8,7 @@ When a Windows program runs a long script through `bash -c`, part of the script 
 
 This comes from an [8192-character buffer in Cygwin's globbing code](https://cygwin.com/pipermail/cygwin/2014-May/215372.html), which MSYS2 uses even for quoted arguments.
 
-`msys2-argv-fix` lets literal arguments bypass this limit while preserving wildcard expansion.
+`msys2-argv-fix` recovers the full command line and passes individual arguments literally. For example, `find . -name "*.txt"` receives the pattern itself. To expand a wildcard into a list of files, let the shell do it: `bash -c "grep pear *.txt"`.
 
 ## Arguments get mistaken for paths
 
